@@ -1,0 +1,6 @@
+@SaasBilling_Platform_HostAddress = http://localhost:5236
+
+GET {{SaasBilling_Platform_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
