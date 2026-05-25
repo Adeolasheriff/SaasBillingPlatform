@@ -71,8 +71,9 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<DataSeeder>();
 
         // Email senders — order determines priority
-        services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddScoped<IEmailSender, SendGridEmailSender>();
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
+
         // Core email infrastructure
         services.AddScoped<IProviderHealthTracker, ProviderHealthTracker>();
         services.AddScoped<SmartEmailDispatcher>();
