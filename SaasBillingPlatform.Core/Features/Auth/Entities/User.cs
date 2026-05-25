@@ -21,6 +21,8 @@ public class User : BaseEntity
     public DateTime? EmailVerificationExpiry { get; set; }
     public string? RefreshToken { get; set; }
     public DateTime? RefreshTokenExpiry { get; set; }
+    // Add to User.cs
+    public string SecurityStamp { get; set; } = Guid.NewGuid().ToString();
 
     // Navigation
     public ICollection<Subscription> Subscriptions { get; set; } = new List<Subscription>();

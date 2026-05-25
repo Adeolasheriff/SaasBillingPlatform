@@ -116,6 +116,8 @@ app.UseMiddleware<RateLimitMiddleware>();
 app.UseHttpsRedirection();
 app.UseAuthentication(); 
 app.UseAuthorization();
+app.UseMiddleware<SecurityStampMiddleware>(); 
+app.UseMiddleware<IdleSessionMiddleware>();
 app.MapHealthChecks("/health");
 
 
@@ -137,7 +139,7 @@ using (var scope = app.Services.CreateScope())
 RecurringJob.AddOrUpdate<UnverifiedUserCleanupJob>("unverified-user-cleanup", job => job.ExecuteAsync(),Cron.Daily); // Every hour
 // After seeder block
 //RecurringJob.AddOrUpdate<OutboxProcessor>("outbox-processor", job => job.ProcessPendingAsync(), "*/30 * * * * *"); // every 30 seconds
-RecurringJob.AddOrUpdate<OutboxProcessor>("outbox-processor", job => job.ProcessPendingAsync(), Cron.Daily);
+RecurringJob.AddOrUpdate<OutboxProcessor>("outbox-processor",job => job.ProcessPendingAsync(),"*/2 * * * *");
 RecurringJob.AddOrUpdate<OutboxCleanupJob>( "outbox-cleanup", job => job.ExecuteAsync(), Cron.Daily); // once per day
 RecurringJob.AddOrUpdate<UnverifiedUserCleanupJob>( "unverified-user-cleanup", job => job.ExecuteAsync(), Cron.Hourly);
 

@@ -36,6 +36,8 @@ public class AuthService : IAuthService
             return Result<string>.Failure("Email already registered", 409);
 
         var rawToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+
+        var passwordHash = await Task.Run(() => BCrypt.Net.BCrypt.HashPassword(request.Password, workFactor: 10));
         var hashedToken = TokenHasher.Hash(rawToken);
 
         var user = new User
@@ -129,9 +131,7 @@ public class AuthService : IAuthService
         if (user is null)
             return Result<AuthResponse>.Failure("Invalid credentials", 401);
 
-        if (!BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
-            return Result<AuthResponse>.Failure("Invalid credentials", 401);
-
+        var isValid = await Task.Run(() => BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash));
         if (!user.IsActive)
             return Result<AuthResponse>.Failure("Account is disabled", 403);
 
@@ -214,6 +214,9 @@ public class AuthService : IAuthService
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
         user.PasswordResetToken = null;
         user.PasswordResetExpiry = null;
+        user.SecurityStamp = Guid.NewGuid().ToString(); // invalidates all existing JWTs
+        user.RefreshToken = null;                        //  clears refresh token
+        user.RefreshTokenExpiry = null;
 
         _outboxService.StageEmail(new SendEmailRequest
         {
@@ -226,6 +229,8 @@ public class AuthService : IAuthService
                       <p>If this wasn't you, contact support immediately.</p>"
         }, idempotencyKey: $"pwdchange:{user.Id}:{Guid.NewGuid()}");
 
+        // Clear Redis session
+        await _cacheService.RemoveAsync($"session:active:{user.Id}");
         await _userRepository.SaveChangesAsync();
         await _auditService.LogAsync(user.Id, "ResetPassword", "User");
         return Result<string>.Success("Password reset successful. You can now log in.");
